@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+libs/
+data/*
+!data/README.md
+dfa/cache/
+dfa/cache_frn*/
+dfa/logs/
+dfa/results/
+*.npz
+*.json
+*.log

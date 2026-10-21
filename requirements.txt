@@ -1,0 +1,7 @@
+torch>=2.3
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+pyarrow>=14
+huggingface_hub>=0.23
+chronos-forecasting>=2.0
