@@ -16,6 +16,7 @@ import numpy as np
 import torch
 from chronos import Chronos2Pipeline
 
+from checkpoints import pinned
 from vn2_common import CACHE, load
 
 parser = argparse.ArgumentParser()
@@ -31,7 +32,7 @@ d = load()
 Y, F = d["Y"], d["F"]
 N = Y.shape[0]
 origins = np.arange(args.t_min, args.t_max + 1)
-pipe = Chronos2Pipeline.from_pretrained(args.model, device_map="cuda", torch_dtype=torch.float32)
+pipe = Chronos2Pipeline.from_pretrained(args.model, **pinned(args.model), device_map="cuda", torch_dtype=torch.float32)
 levels = [float(q) for q in pipe.quantiles]
 print("quantile levels:", levels)
 

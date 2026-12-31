@@ -9,28 +9,64 @@ This repository contains the code to
 3. tune scalar calibrations of an order-up-to policy and train small adapters that set the policy
    parameters per series and day, by back-propagating the cost of a differentiable FIFO lost-sales
    simulation;
-4. run the same methods on the VN2 inventory planning competition data.
+4. evaluate all policies over rolling test windows, with demand recovered only from data available at
+   each forecast origin, against end-to-end, reinforcement-learning, SPO+ and dynamic-programming
+   references;
+5. run the same methods on the VN2 inventory planning competition data.
 
-The foundation models are never fine-tuned; only their cached forecasts are used during training.
+The foundation models stay frozen; only their cached forecasts are used during training. The one
+exception is `roll_lora.py`, a comparison with LoRA fine-tuning.
 
 ## Layout
 
 ```
 dfa/
   frn_download.py         download FreshRetailNet-50K from Hugging Face
+  checkpoints.py          revisions of the foundation models that all scripts load
   frn_common.py           world dynamics, hourly censoring and demand recovery
   frn_prepare.py          build a semi-synthetic world (cache_frn*/world.npz)
   frn_forecast.py         cache Chronos-2 forecasts for several context variants
   frn_forecast_fm.py      cache TimesFM-2.5 or TiRex forecasts
   frn_train.py            scalar calibrations, adapters, controls and paired-bootstrap comparisons
   frn_hetero.py           per-segment comparison of the saved per-series test costs
+  worlds.py               further worlds: parametric demand, shifted peaks, promotion profiles, substitution, 430 days
+  recovery.py             demand recovery with day-specific profiles and by censored regression
+  roll_forecast.py        causal demand recovery and Chronos-2 forecasts for the rolling evaluation
+  roll_forecast_fm.py     the same for other foundation models, without covariates
+  rolling.py              rolling evaluation: scalars, adapters, averages, ablations
+  roll_pool.py            pool of three members and realised-cost weights from saved plans
+  roll_continuous.py      one continuous run over all test windows, stock carried over, from saved plans
+  roll_weights.py         controls for the pool: weight of two thirds, two seeds
+  roll_baselines.py       SPO+ and PPO
+  roll_variants.py        configurations and versions of PPO, SPO+ with a cell kept for the episode, newest units sold first
+  check_lookahead.py      replaces all data after a test origin by random numbers and tests whether any policy changes
+  roll_policies.py        policies that observe the inventory state, confirmation samples, run-off costs
+  roll_controls.py        averages with the global scalar and the end-to-end policy, from saved plans
+  classic_rules.py        projected inventory-level, base-stock and moving-average rules
+  confirm_samples.py      samples of series that no other run uses
+  closed_loop.py          runs in which every policy generates its own sales history
+  forecast_lgbm.py        quantile forecasts of LightGBM trained on the recovered demand
+  roll_lora.py            LoRA fine-tuning of Chronos-2
+  reference_dp.py         near-optimal policy by dynamic programming
+  reference_checks.py     grid checks of the reference, planner without future levels, best projection policy
+  roll_facts.py           statistics of the worlds, recovery and forecast errors
+  make_tables.py          all tables of the rolling evaluation, as LaTeX
+  check_facts.py          clustered intervals and summary of the checks
+  make_tables_further.py  tables of the stages confirm, controls, policies, loop and trained
+  make_tables_variants.py tables of the stage variants
+  check_windows.py        intervals with the windows as units, comparisons without the first window
+  check_further.py        all comparisons of these stages with clustered intervals
+  make_figures.py         all figures of the rolling evaluation
   vn2_common.py           VN2 data, simulation rules and rolling-origin episodes
   vn2_forecast_chronos.py cache Chronos-2 forecasts on VN2
   vn2_forecast_fm.py      cache TimesFM-2.5 or TiRex forecasts on VN2
   vn2_baselines.py        inventory-position policies on lead-time quantiles
   vn2_train.py            scalar calibrations and adapters for two ordering policies on VN2
+  vn2_average.py          VN2 with the average of adapter and segment-wise scalar, service metrics, imputed demand
+  vn2_early_split.py      VN2 with validation episodes that end before the first test origin
 scripts/
   run_frn.sh              all FreshRetailNet-50K runs, stage by stage
+  run_rolling.sh          rolling evaluation, stage by stage, up to the tables and figures
   run_vn2.sh              all VN2 runs
 data/                     datasets (not tracked, see data/README.md)
 ```
@@ -71,6 +107,7 @@ competition organisers; see `data/README.md` for the expected layout.
 bash scripts/run_frn.sh                 # all stages
 bash scripts/run_frn.sh worlds forecasts main
 bash scripts/run_vn2.sh
+bash scripts/run_rolling.sh             # rolling evaluation (after run_frn.sh worlds and run_vn2.sh)
 ```
 
 Stages of `run_frn.sh`:
@@ -95,6 +132,11 @@ Environment variables read by the FreshRetailNet scripts:
 | `FRN_M`     | `3`         | shelf life in days                              |
 | `FRN_WASTE` | `0.5`       | waste cost per unit (lost sales cost 1.0)       |
 | `FRN_SPLIT` | `main`      | `main` or `early` train/validation/test episodes |
+
+`run_rolling.sh` has the stages `worlds`, `forecasts`, `main`, `settings`, `labels`, `recovery`,
+`extra`, `baselines`, `lora`, `fm`, `study`, `pool`, `checks`, `sensitivity`, `vn2`, `confirm`, `controls`,
+`policies`, `loop`, `trained`, `variants` and `report`. Results are written to `dfa/rev/`, `dfa/rev2/` and `dfa/rev3/`; `report` turns them into tables and figures. Three more variables apply: `FRN_L` (lead time,
+default 2), `FRN_DAYS` (length of the world, default 97) and `LOOP_SEED` (seed of `closed_loop.py`, default 0).
 
 Each training run writes a JSON file with test costs and 95% paired-bootstrap intervals against
 the reference methods, and an `_series.npz` file with the per-series test costs. All random draws

@@ -12,6 +12,7 @@ import time
 import numpy as np
 import torch
 
+from checkpoints import pinned
 from frn_common import CACHE
 
 T_MIN, T_MAX, HORIZON = 40, 93, 3
@@ -23,7 +24,7 @@ N = len(X)
 if model_name == "timesfm":
     import timesfm
 
-    model = timesfm.TimesFM_2p5_200M_torch.from_pretrained("google/timesfm-2.5-200m-pytorch")
+    model = timesfm.TimesFM_2p5_200M_torch.from_pretrained("google/timesfm-2.5-200m-pytorch", **pinned("google/timesfm-2.5-200m-pytorch"))
     compiled = {}
 
     def predict(ctx):
@@ -40,7 +41,7 @@ if model_name == "timesfm":
 elif model_name == "tirex":
     from tirex import load_model
 
-    model = load_model("NX-AI/TiRex", device="cuda")
+    model = load_model("NX-AI/TiRex", device="cuda", hf_kwargs=pinned("NX-AI/TiRex"))
 
     def predict(ctx):
         q, _ = model.forecast(context=torch.tensor(ctx), prediction_length=HORIZON, output_type="numpy", batch_size=1024)

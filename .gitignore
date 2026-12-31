@@ -11,3 +11,9 @@ dfa/results/
 *.npz
 *.json
 *.log
+dfa/rev/
+dfa/rev2/
+dfa/rev3/
+dfa/*.pdf
+dfa/*.png
+dfa/tab_*.tex

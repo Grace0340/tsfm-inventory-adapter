@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT.parent / "data" / "frn50k" / "data"
 CACHE = ROOT / os.environ.get("FRN_CACHE", "cache_frn")
 LOST, WASTE, HOLD = 1.0, float(os.environ.get("FRN_WASTE", 0.5)), 0.02
-M, L = int(os.environ.get("FRN_M", 3)), 2
-DAYS = 97
+M, L = int(os.environ.get("FRN_M", 3)), int(os.environ.get("FRN_L", 2))
+DAYS = int(os.environ.get("FRN_DAYS", 97))
 
 
 def stock_day(buckets, arrival, demand):

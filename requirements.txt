@@ -5,3 +5,6 @@ pandas>=2.1
 pyarrow>=14
 huggingface_hub>=0.23
 chronos-forecasting>=2.0
+matplotlib>=3.8
+peft>=0.12
+lightgbm>=4.3
